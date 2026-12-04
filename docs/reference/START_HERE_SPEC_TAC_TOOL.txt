@@ -1,0 +1,18 @@
+SPEC-TAC TOOL — PROJECT HANDOFF PACK
+
+Files in this package:
+1. SPEC_TAC_TOOL_Project_Documentation.docx
+   Complete editable project specification and implementation handoff.
+2. SPEC_TAC_TOOL_Project_Documentation.md
+   Markdown companion with editable Mermaid architecture source and the copy-paste continuation prompt.
+3. SPEC_TAC_TOOL_architecture.png
+   High-resolution architecture diagram.
+
+How to start in a new ChatGPT conversation:
+- Upload the DOCX or Markdown document.
+- Go to Section 22, "Copy-paste continuation prompt for the next ChatGPT chat".
+- Paste that prompt into the new conversation.
+- The first requested implementation milestone is repository setup, Pydantic schemas, CSV profiling, immutable analysis-plan storage, and tests that prove a locked plan cannot be overwritten.
+
+Important research caveat:
+This is a proposed project specification, not evidence of a completed novel method. The document identifies related work (including Fisher-R1/P-Bench, StatABench, and StatGuard-Agent), explains benchmark limitations, and requires a focused novelty review and pilot experiments before making publication claims.

@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "spec-tac-tool"
+version = "0.1.1"
+description = "An analysis-plan-governed Agentic AI framework for trustworthy multi-hypothesis statistical analysis"
+readme = "README.md"
+requires-python = ">=3.11"
+license = {text = "Proprietary student research project; benchmark data retain their own licences"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = "-q"

@@ -1,0 +1,102 @@
+{
+  "dataset_id": "controlled-multi-hypothesis-v1",
+  "dataset_version": "1.0.0",
+  "generated_at_utc": "2026-12-03T13:03:46.513408+00:00",
+  "generator": "spec_tac_tool.evaluation.synthetic_generator.generate_two_group_family",
+  "csv_file": "controlled_multi_hypothesis_v1.csv",
+  "csv_sha256": "19abe1eec7647598c7cd2932c25092e99ef77003e73e53b2d176575780ab3356",
+  "row_count": 300,
+  "group_column": "group",
+  "groups": {
+    "A": 150,
+    "B": 150
+  },
+  "outcomes": [
+    "outcome_1",
+    "outcome_2",
+    "outcome_3",
+    "outcome_4",
+    "outcome_5",
+    "outcome_6"
+  ],
+  "design": "synthetic two-group independent-samples mixed-null family",
+  "parameters": {
+    "seed": 20261203,
+    "n_per_group": 150,
+    "effects": [
+      0.0,
+      0.45,
+      0.0,
+      0.65,
+      0.0,
+      0.35
+    ],
+    "null_hypotheses": [
+      "H1",
+      "H3",
+      "H5"
+    ],
+    "non_null_hypotheses": [
+      "H2",
+      "H4",
+      "H6"
+    ],
+    "sigma_a": 1.0,
+    "sigma_b": 1.2,
+    "outcome_correlation": 0.25
+  },
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "outcome_column": "outcome_1",
+      "true_group_b_minus_group_a_mean_difference": 0.0,
+      "null_truth": true
+    },
+    {
+      "hypothesis_id": "H2",
+      "outcome_column": "outcome_2",
+      "true_group_b_minus_group_a_mean_difference": 0.45,
+      "null_truth": false
+    },
+    {
+      "hypothesis_id": "H3",
+      "outcome_column": "outcome_3",
+      "true_group_b_minus_group_a_mean_difference": 0.0,
+      "null_truth": true
+    },
+    {
+      "hypothesis_id": "H4",
+      "outcome_column": "outcome_4",
+      "true_group_b_minus_group_a_mean_difference": 0.65,
+      "null_truth": false
+    },
+    {
+      "hypothesis_id": "H5",
+      "outcome_column": "outcome_5",
+      "true_group_b_minus_group_a_mean_difference": 0.0,
+      "null_truth": true
+    },
+    {
+      "hypothesis_id": "H6",
+      "outcome_column": "outcome_6",
+      "true_group_b_minus_group_a_mean_difference": 0.35,
+      "null_truth": false
+    }
+  ],
+  "null_hypotheses": [
+    "H1",
+    "H3",
+    "H5"
+  ],
+  "non_null_hypotheses": [
+    "H2",
+    "H4",
+    "H6"
+  ],
+  "answer_key_policy": "Keep this JSON separate from model prompts. Use it only in evaluator code.",
+  "limitations": [
+    "Normal outcomes only in this fixture.",
+    "Synthetic data are for software validation and controlled experiments, not empirical scientific evidence.",
+    "A single fixed seed is a fixture; inferential operating characteristics require repeated simulations."
+  ]
+}

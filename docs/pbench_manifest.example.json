@@ -1,0 +1,25 @@
+[
+  {
+    "task_id": "replace-with-source-task-id",
+    "included": false,
+    "exclusion_reason": "Template only: map this item only after reference-method parity is verified.",
+    "dataset_csv": "../../data/external/task_dataset.csv",
+    "question": "Paste the benchmark task's statistical question here.",
+    "method_id": "welch_t_test",
+    "expected_method": "welch_t_test",
+    "reference_method": "Record the exact canonical R/reference procedure.",
+    "outcome_column": "numeric_outcome",
+    "group_column": "group",
+    "group_a": "A",
+    "group_b": "B",
+    "study_design": "independent",
+    "independent_observations_confirmed": true,
+    "alternative": "two-sided",
+    "alpha": 0.05,
+    "expected_p_value": null,
+    "expected_decision": null,
+    "reproduction_note": "Document whether the Python implementation is numerically equivalent to the reference.",
+    "null_hypothesis": "State the benchmark null hypothesis.",
+    "alternative_hypothesis": "State the benchmark alternative hypothesis."
+  }
+]
