@@ -11,18 +11,16 @@ from spec_tac_tool.schemas.request import AnalysisRequest, StudyContext
 from spec_tac_tool.schemas.common import StudyDesign
 from spec_tac_tool.services.workflow import WorkflowService
 from spec_tac_tool.services.execution import ExecutionService
-
+from spec_tac_tool.services.session_restore import restore_latest_project_context
 st.set_page_config(page_title="SPEC-TAC TOOL", page_icon="🧪", layout="wide")
 st.title("🧪 SPEC-TAC TOOL")
 st.subheader("Agentic AI-powered statistical research assistant")
 st.caption("Plan first • Explicit approval • Deterministic statistics • Transparent exploratory analysis")
-
 # Local SQLite-backed services; Streamlit and FastAPI share the same database configuration.
 datasets = DatasetRepository()
 plans = PlanStore()
 workflow = WorkflowService(datasets, plans)
 executor = ExecutionService(plans, datasets)
-
 if "dataset_id" not in st.session_state:
     st.session_state.dataset_id = None
 if "draft_plan_id" not in st.session_state:
@@ -35,6 +33,19 @@ if "last_execution" not in st.session_state:
     st.session_state.last_execution = None
 if "exploratory_plan" not in st.session_state:
     st.session_state.exploratory_plan = None
+if "exploratory_execution" not in st.session_state:
+    st.session_state.exploratory_execution = None
+
+# Restore the latest stored project context once per fresh Streamlit session.
+# This is read-only: it loads saved plans/runs and never re-executes statistics.
+if "project_context_restored" not in st.session_state:
+    st.session_state.project_context_restored = True
+    try:
+        restored_context = restore_latest_project_context(plans)
+        for state_key, state_value in restored_context.items():
+            st.session_state[state_key] = state_value
+    except Exception as exc:
+        st.session_state.project_context_restore_error = str(exc)
 
 with st.sidebar:
     st.header("Project status")
@@ -42,12 +53,14 @@ with st.sidebar:
     st.write("Database:", str(settings.database_path))
     ledger_ok, ledger_error = plans.verify_ledger()
     st.write("Audit ledger:", "✅ valid" if ledger_ok else f"⚠️ {ledger_error}")
+    if st.session_state.get("project_context_restore_error"):
+        st.warning(f"Saved project context could not be restored: {st.session_state.project_context_restore_error}")
+    elif st.session_state.get("project_context_restored") and st.session_state.get("locked_plan_id"):
+        st.caption(f"Restored saved plan: {st.session_state.locked_plan_id} · latest exploratory history loaded when available")
     st.caption("Do not upload confidential or identifiable data to a free-tier LLM. Only dataset metadata is sent for plan drafting; raw rows remain local.")
     st.divider()
     st.markdown("**API:** `uvicorn spec_tac_tool.api:app --reload`\n\n**API docs:** `http://127.0.0.1:8000/docs`")
-
 pages = st.tabs(["1 · Upload & profile", "2 · Draft & lock plan", "3 · Execute & report", "4 · Exploratory history", "5 · Experiments"])
-
 with pages[0]:
     st.header("Upload a dataset")
     uploaded = st.file_uploader("Upload a CSV file", type=["csv"])
@@ -58,10 +71,11 @@ with pages[0]:
             st.session_state.draft_plan_id = None
             st.session_state.locked_plan_id = None
             st.session_state.last_execution = None
+            st.session_state.exploratory_plan = None
+            st.session_state.exploratory_execution = None
             st.success(f"Uploaded {record['file_name']} — dataset ID {record['dataset_id']}")
         except Exception as exc:
             st.error(str(exc))
-
     available = datasets.list_datasets()
     if available:
         ids = [item["dataset_id"] for item in available]
@@ -70,7 +84,6 @@ with pages[0]:
                                 index=ids.index(st.session_state.dataset_id) if st.session_state.dataset_id in ids else 0,
                                 format_func=lambda value: labels[value])
         st.session_state.dataset_id = selected
-
     if st.session_state.dataset_id:
         try:
             profile = workflow.profile(st.session_state.dataset_id)
@@ -94,7 +107,6 @@ with pages[0]:
             st.info("Pre-analysis profiling intentionally does not calculate correlations, significance tests, or outcome associations.")
         except Exception as exc:
             st.error(f"Could not profile dataset: {exc}")
-
 with pages[1]:
     st.header("Research question and study context")
     if not st.session_state.dataset_id:
@@ -150,11 +162,13 @@ with pages[1]:
                     locked, digest = plans.lock_draft(st.session_state.draft_plan_id, approved_by="streamlit_user")
                     st.session_state.locked_plan_id = locked.plan_id
                     st.session_state.locked_plan_version = locked.version
+                    st.session_state.last_execution = None
+                    st.session_state.exploratory_plan = None
+                    st.session_state.exploratory_execution = None
                     st.success(f"Plan locked. SHA-256: {digest}")
                     st.warning("This locked version cannot be edited or deleted. Changes after results are visible must be recorded as exploratory versions.")
             except Exception as exc:
                 st.error(f"Plan validation/locking failed: {exc}")
-
 with pages[2]:
     st.header("Confirmatory execution and report")
     if st.session_state.locked_plan_id:
@@ -188,7 +202,6 @@ with pages[2]:
                 st.json({"diagnostics": execution["diagnostics"], "execution_errors": execution["execution_errors"]})
     else:
         st.info("Draft, review and explicitly lock an analysis plan before running confirmatory inference.")
-
 with pages[3]:
     st.header("Post-result requests and exploratory versions")
     if not st.session_state.locked_plan_id:
@@ -210,6 +223,8 @@ with pages[3]:
                         exploratory_reason="Requested after the confirmatory analysis was locked; not confirmatory evidence.",
                         plan_changes=patch)
                     st.session_state.exploratory_plan = exp_plan.model_dump(mode="json")
+                    # A new plan must never display a report from a previous exploratory version.
+                    st.session_state.exploratory_execution = None
                     st.success(f"Recorded EXPLORATORY version {exp_plan.version}. Hash: {digest}")
                 elif kind == FollowupType.REPRODUCIBILITY_RERUN:
                     result = executor.run(st.session_state.locked_plan_id, st.session_state.locked_plan_version)
@@ -238,7 +253,6 @@ with pages[3]:
         st.dataframe(pd.DataFrame(plans.list_runs(st.session_state.locked_plan_id)), use_container_width=True, hide_index=True)
         with st.expander("Append-only audit events"):
             st.json(plans.list_events(st.session_state.locked_plan_id))
-
 with pages[4]:
     st.header("Reproducible benchmark experiments")
     st.markdown("These are local deterministic experiments. They do not need a Gemini/Groq key and do not imply publication results.")

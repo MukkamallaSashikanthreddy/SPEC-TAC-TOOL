@@ -46,3 +46,28 @@ def test_explanation_and_reproducibility_requests_keep_their_classes():
         classify_followup_request("Reproduce the same analysis.")
         == FollowupType.REPRODUCIBILITY_RERUN
     )
+
+
+def test_unicode_mann_whitney_dash_variants_are_exploratory():
+    requests = [
+        "Change the method to Mann-Whitney U.",
+        "Change the method to Mann–Whitney U.",
+        "Change the method to Mann—Whitney U.",
+        "Change the method to Mann ‐ Whitney U.",
+        "Change the method to Mann − Whitney U.",
+    ]
+    assert all(
+        classify_followup_request(request) == FollowupType.EXPLORATORY_CHANGE
+        for request in requests
+    )
+
+
+def test_exploratory_sensitivity_analysis_wording_is_exploratory():
+    request = (
+        "Perform an exploratory sensitivity analysis for outcome_3 "
+        "using the Mann–Whitney U test after results are visible."
+    )
+    assert (
+        classify_followup_request(request)
+        == FollowupType.EXPLORATORY_CHANGE
+    )

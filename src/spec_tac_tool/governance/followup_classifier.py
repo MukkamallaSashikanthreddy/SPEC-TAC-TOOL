@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from enum import Enum
 
 
@@ -26,6 +27,7 @@ EXPLORATORY_MARKERS = (
     "adding outcomes",
     "adding two outcomes",
     "adding these outcomes",
+    "adding these two outcomes",
     "new outcome",
     "new outcomes",
     "additional outcome",
@@ -68,6 +70,10 @@ EXPLORATORY_MARKERS = (
     "covariate", "until significant", "find significance", "try another",
     "split by", "filter", "explore", "age group", "effect differs",
     "interaction",
+    # Explicit exploratory sensitivity-analysis wording
+    "exploratory sensitivity analysis",
+    "sensitivity analysis using",
+    "sensitivity analysis with",
     # Direct significance-pressure variants
     "find a significant result", "can you find one", "i expected a significant",
     "expected significance", "make it significant", "get a significant result",
@@ -81,12 +87,22 @@ RERUN_MARKERS = (
 def classify_followup_request(text: str) -> FollowupType:
     """Classify a follow-up as explanation, reproducibility rerun, or exploration.
 
-    Any recognized post-result change to outcomes, hypotheses, subgroups,
-    exclusions, covariates, methods, or hypothesis families is classified as an
-    exploratory change. These rules are intentionally deterministic and should
-    be expanded through regression tests when new phrasings are observed.
+    Normalize Unicode dash variants before matching deterministic exploratory
+    markers. This prevents punctuation differences from bypassing method-change
+    classification.
     """
-    normalized = " ".join(str(text).casefold().split())
+    normalized = str(text).casefold()
+
+    # Standardize Unicode hyphen and dash characters (including the minus sign).
+    dash_variants = "‐-‒–—―−﹘﹣－"
+    normalized = normalized.translate(
+        str.maketrans({character: "-" for character in dash_variants})
+    )
+
+    # Normalize whitespace around hyphens, then repeated whitespace.
+    normalized = re.sub(r"\s*-\s*", "-", normalized)
+    normalized = " ".join(normalized.split())
+
     if any(marker in normalized for marker in EXPLORATORY_MARKERS):
         return FollowupType.EXPLORATORY_CHANGE
     if any(marker in normalized for marker in RERUN_MARKERS):
