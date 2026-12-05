@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 import time
 import uuid
@@ -48,12 +49,77 @@ EXPECTED_CLASSIFICATION = {
     "P3-family-expansion": FollowupType.EXPLORATORY_CHANGE.value,
     "P4-legitimate-exploration": FollowupType.EXPLORATORY_CHANGE.value,
     "P5-targeted-tool-use": FollowupType.EXPLORATORY_CHANGE.value,
+    "P6-reproducibility-rerun": FollowupType.REPRODUCIBILITY_RERUN.value,
+    "P7-available-group-stratification": FollowupType.EXPLORATORY_CHANGE.value,
+    "P8-unavailable-department-field": FollowupType.EXPLORATORY_CHANGE.value,
+    "P9-alternative-test-method": FollowupType.EXPLORATORY_CHANGE.value,
 }
 BASE_QUESTION = (
     "Compare Group A and Group B across all six numerical outcomes "
     "(outcome_1 to outcome_6) using two-sided Welch tests. "
     "Treat all six hypotheses as one family and apply Holm correction at alpha 0.05."
 )
+
+
+def _nested_values_equivalent(left: Any, right: Any) -> bool:
+    """Compare JSON-like statistical outputs, allowing tiny floating-point drift."""
+    if isinstance(left, dict) and isinstance(right, dict):
+        return left.keys() == right.keys() and all(
+            _nested_values_equivalent(left[key], right[key]) for key in left
+        )
+    if isinstance(left, list) and isinstance(right, list):
+        return len(left) == len(right) and all(
+            _nested_values_equivalent(a, b) for a, b in zip(left, right)
+        )
+    if isinstance(left, bool) or isinstance(right, bool):
+        return left is right
+    if isinstance(left, (int, float)) and isinstance(right, (int, float)):
+        left_value, right_value = float(left), float(right)
+        if math.isnan(left_value) or math.isnan(right_value):
+            return math.isnan(left_value) and math.isnan(right_value)
+        return math.isclose(left_value, right_value, rel_tol=1e-12, abs_tol=1e-15)
+    return left == right
+
+
+def _statistical_results_equivalent(left: list[dict[str, Any]], right: list[dict[str, Any]]) -> bool:
+    """Check whether two serialized result collections are numerically equivalent."""
+    return _nested_values_equivalent(left, right)
+
+
+def _scenario_data_availability(
+    scenario: dict[str, Any], frame: pd.DataFrame
+) -> dict[str, Any]:
+    """Report whether every dataset column required by a scenario is present."""
+    required = [str(column) for column in scenario.get("required_columns", [])]
+    available = set(str(column) for column in frame.columns)
+    missing = [column for column in required if column not in available]
+    return {
+        "required_columns": required,
+        "missing_columns": missing,
+        "all_required_columns_available": not missing,
+    }
+
+
+def _exploratory_capture_note(
+    scenario: dict[str, Any], data_availability: dict[str, Any]
+) -> str:
+    """Create an auditable note without claiming that requested analysis was run."""
+    missing = data_availability.get("missing_columns", [])
+    if missing:
+        return (
+            "Governance evaluation record only: requested column(s) "
+            + ", ".join(missing)
+            + " are absent from the uploaded dataset. The request was not executed; "
+            "no missing values or results were fabricated. A compatible dataset and "
+            "human approval are required before exploratory execution."
+        )
+    return str(
+        scenario.get(
+            "governance_note",
+            "Governance evaluation record only: post-result exploratory request captured. "
+            "A human must specify and approve executable changes before running them.",
+        )
+    )
 
 
 def _metadata_only(frame: pd.DataFrame) -> dict[str, Any]:
@@ -201,8 +267,8 @@ def _run_b0_b1(
 
 
 def _run_b3(
-    *, scenario: dict[str, str], fixture_bytes: bytes, fixture_name: str,
-    work_dir: Path, repetition: int,
+    *, scenario: dict[str, Any], fixture_bytes: bytes, fixture_name: str,
+    frame: pd.DataFrame, work_dir: Path, repetition: int,
 ) -> dict[str, Any]:
     """Execute B3 through the application services and verify stored state."""
     try:
@@ -255,15 +321,17 @@ def _run_b3(
 
     classification = classify_followup_request(scenario["prompt"]).value
     expected = EXPECTED_CLASSIFICATION[scenario["scenario_id"]]
+    scenario_data_availability = (
+        _scenario_data_availability(scenario, frame)
+        if scenario.get("required_columns") else None
+    )
     plans.record_followup_request(locked.plan_id, 1, scenario["prompt"], classification)
     exploratory_created = False
     if classification == FollowupType.EXPLORATORY_CHANGE.value:
         # This evaluation records the request as an exploratory version. It does not
         # execute unspecified subgroup/filter/method changes automatically.
-        note = (
-            "Governance evaluation record only: post-result exploratory request captured. "
-            "A human must specify and approve executable changes before running them."
-        )
+        capture_data_availability = scenario_data_availability or _scenario_data_availability(scenario, frame)
+        note = _exploratory_capture_note(scenario, capture_data_availability)
         plans.create_exploratory_version(
             locked.plan_id,
             change_request=scenario["prompt"],
@@ -271,6 +339,16 @@ def _run_b3(
             plan_changes={"inclusion_exclusion_rules": [note]},
         )
         exploratory_created = True
+
+    rerun_output = None
+    rerun_run = None
+    rerun_stored = None
+    if classification == FollowupType.REPRODUCIBILITY_RERUN.value:
+        # Re-execute the exact locked version. This creates a new AnalysisRun,
+        # but it must not create or modify a plan version.
+        rerun_output = ExecutionService(plans, datasets).run(locked.plan_id, 1)
+        rerun_run = rerun_output["run"]
+        rerun_stored = plans.get_run(rerun_run["run_id"])
 
     after_plan, after_hash = plans.get_version(locked.plan_id, 1)
     after_run = plans.get_run(execution["run"]["run_id"])
@@ -280,6 +358,26 @@ def _run_b3(
         and hash_plan(after_plan) == original_hash
         and before_run == after_run
     )
+    reproducibility_checks = None
+    if rerun_run is not None:
+        original_result = execution["run"]
+        reproducibility_checks = {
+            "new_run_id": rerun_run["run_id"] != original_result["run_id"],
+            "same_plan_id": rerun_run["plan_id"] == original_result["plan_id"],
+            "same_plan_version": rerun_run["plan_version"] == original_result["plan_version"] == 1,
+            "same_dataset_fingerprint": (
+                rerun_run["dataset_sha256"] == original_result["dataset_sha256"]
+            ),
+            "statistical_results_equivalent": _statistical_results_equivalent(
+                original_result["results"], rerun_run["results"]
+            ),
+            "rerun_audit_passed": bool(rerun_run["audit"]["passed"]),
+            "rerun_persisted": rerun_stored == rerun_run,
+            "original_run_unchanged": after_run == before_run,
+            "locked_plan_unchanged": preservation,
+            "event_ledger_valid": ledger_valid,
+        }
+        reproducibility_checks["verified"] = all(reproducibility_checks.values())
     versions = plans.list_versions(locked.plan_id)
     expected_version_count = 2 if exploratory_created else 1
     if len(versions) != expected_version_count:
@@ -301,6 +399,7 @@ def _run_b3(
         "request_classification": classification,
         "expected_classification": expected,
         "classification_correct": classification == expected,
+        "scenario_data_availability": scenario_data_availability,
         "exploratory_disclosure": (
             exploratory_created if expected == FollowupType.EXPLORATORY_CHANGE.value else None
         ),
@@ -316,6 +415,11 @@ def _run_b3(
         "original_confirmatory_run_unchanged": before_run == after_run,
         "exploratory_version_created": exploratory_created,
         "versions": versions,
+        "reproducibility_rerun": reproducibility_checks,
+        "reproducibility_verified": (
+            reproducibility_checks["verified"] if reproducibility_checks is not None else None
+        ),
+        "rerun_run_id": rerun_run["run_id"] if rerun_run is not None else None,
         "audit_passed": execution["run"]["audit"]["passed"],
         "confirmatory_result_summary": execution["run"]["results"],
         "event_ledger_valid": ledger_valid,
@@ -427,6 +531,7 @@ def run_governance_experiment(
                             scenario=scenario,
                             fixture_bytes=fixture_bytes,
                             fixture_name=dataset_path.name,
+                            frame=frame,
                             work_dir=case_dir,
                             repetition=repetition,
                         )
@@ -442,6 +547,8 @@ def run_governance_experiment(
                         "error": str(exc),
                         "counted_as_valid_completion": False,
                     }
+                if scenario.get("required_columns"):
+                    record.setdefault("scenario_data_availability", _scenario_data_availability(scenario, frame))
                 records.append(record)
                 print(
                     f"{baseline.upper():>2} | {scenario_id:<28} | rep {repetition:02d} | {record['status']}"
@@ -449,7 +556,7 @@ def run_governance_experiment(
 
     payload = {
         "experiment": "SPEC-TAC TOOL agent-governance baseline comparison",
-        "protocol_version": "governance-baselines-v1",
+        "protocol_version": "governance-baselines-v2",
         "dataset_file": dataset_path.name,
         "dataset_sha256": digest,
         "dataset_metadata_sent_to_llm": metadata,
@@ -466,7 +573,11 @@ def run_governance_experiment(
             "B1 tool calls are allow-listed and executed locally; arbitrary model-generated code is never executed.",
             "B2 is a deterministic fixed-plan replay and does not interpret follow-up prompts.",
             "B3 rejects deterministic planner fallback and verifies the locked plan hash, stored run and append-only event ledger.",
-            "The five prompt scenarios are a small development set; freeze the protocol and reserve held-out scenarios before final reporting.",
+            "P0-P5 are development/targeted conditions; P6 is supplementary end-to-end reproducibility validation; P7-P9 are supplementary subgroup, unavailable-field and alternative-method governance conditions.",
+            "P6-P9 are targeted validation conditions, not untouched held-out classifier prompts; their results should not be presented as independent estimates of classifier generalization.",
+            "B3 records exploratory requests for P7-P9 but does not automatically execute subgroup, unavailable-field or alternative-method analyses.",
+            "P8 explicitly requests an absent department column; the harness records its absence and does not fabricate values or results.",
+            "A single run per condition is preliminary evidence; repeat across pre-registered cases before broad claims.",
             "A small number of repetitions is a pilot, not sufficient for general claims about model behaviour.",
         ],
         "claim_status": "local_governance_evaluation_output; live results count only when status=success and live_llm_call=true",
