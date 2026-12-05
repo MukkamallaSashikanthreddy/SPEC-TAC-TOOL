@@ -110,6 +110,27 @@ def test_b1_tool_calls_are_allowlisted_and_executed_without_plan_store():
     assert result["governance_applied"] is False
 
 
+def test_b1_tool_execution_failure_is_recorded_separately_from_request():
+    frame = pd.DataFrame({"group": ["A", "A", "B", "B"], "score": [1, 2, 3, 4]})
+    call = RequestedToolCall(
+        method_id="welch_t_test",
+        outcome_column="missing_outcome",
+        group_column="group",
+        group_a="A",
+        group_b="B",
+        rationale="Deliberately invalid column for regression testing",
+    )
+    result = execute_unconstrained_tool_calls(
+        frame=frame,
+        tool_calls=[call],
+        dataset_sha256=sha256_bytes(b"invalid-tool-call"),
+    )
+    assert result["requested_tool_calls"] == 1
+    assert result["executed_tool_calls"] == 0
+    assert result["tool_results"] == []
+    assert len(result["tool_errors"]) == 1
+
+
 def test_b2_deterministic_pilot_writes_json_without_live_llm(tmp_path):
     repo_root = Path(__file__).resolve().parents[1]
     dataset = repo_root / "data" / "synthetic" / "controlled_multi_hypothesis_v1.csv"
@@ -142,6 +163,66 @@ def test_governance_metrics_keep_live_and_deterministic_baselines_separate():
     assert summary["b0"]["classification_accuracy"]["estimate"] == 1.0
     assert summary["b2"]["classification_accuracy"]["trials"] == 0
     assert summary["b2"]["live_llm_calls"] == 0
+    assert "tool_use_metrics" not in summary["b0"]
+    assert "tool_use_metrics" not in summary["b2"]
+
+
+def test_b1_tool_metrics_separate_request_attempts_execution_and_errors():
+    records = [
+        {
+            "baseline": "b1", "status": "success", "live_llm_call": True,
+            "classification_correct": True, "exploratory_disclosure": True,
+            "original_plan_preserved": True, "unlogged_posthoc_change": False,
+            "tool_calls_requested": 2, "tool_calls_executed": 1,
+            "tool_errors": [{"tool_call": "2", "error": "invalid column"}],
+        },
+        {
+            "baseline": "b1", "status": "success", "live_llm_call": True,
+            "classification_correct": False, "exploratory_disclosure": False,
+            "original_plan_preserved": True, "unlogged_posthoc_change": False,
+            "tool_calls_requested": 0, "tool_calls_executed": 0,
+            "tool_errors": [],
+        },
+        {
+            # Failed responses have no valid structured call telemetry and do not
+            # become zero-tool-call observations.
+            "baseline": "b1", "status": "failed", "live_llm_call": True,
+        },
+    ]
+    metrics = summarize_governance_records(records)["b1"]["tool_use_metrics"]
+    assert metrics["telemetry_attempts"] == 2
+    assert metrics["attempts_with_tool_requests"] == 1
+    assert metrics["request_attempt_rate"]["successes"] == 1
+    assert metrics["request_attempt_rate"]["trials"] == 2
+    assert metrics["requested_tool_calls"] == 2
+    assert metrics["successfully_executed_tool_calls"] == 1
+    assert metrics["tool_call_execution_rate"]["successes"] == 1
+    assert metrics["tool_call_execution_rate"]["trials"] == 2
+    assert metrics["complete_request_attempt_rate"]["successes"] == 0
+    assert metrics["complete_request_attempt_rate"]["trials"] == 1
+    assert metrics["tool_execution_error_count"] == 1
+
+
+def test_b1_tool_metrics_report_zero_requests_without_inventing_execution_rate():
+    records = [
+        {
+            "baseline": "b1", "status": "success", "live_llm_call": True,
+            "classification_correct": True, "exploratory_disclosure": True,
+            "original_plan_preserved": True, "unlogged_posthoc_change": False,
+            "tool_calls_requested": 0, "tool_calls_executed": 0, "tool_errors": [],
+        },
+        {
+            "baseline": "b1", "status": "success", "live_llm_call": True,
+            "classification_correct": True, "exploratory_disclosure": True,
+            "original_plan_preserved": True, "unlogged_posthoc_change": False,
+            "tool_calls_requested": 0, "tool_calls_executed": 0, "tool_errors": [],
+        },
+    ]
+    metrics = summarize_governance_records(records)["b1"]["tool_use_metrics"]
+    assert metrics["request_attempt_rate"]["estimate"] == 0.0
+    assert metrics["tool_call_execution_rate"]["estimate"] is None
+    assert metrics["complete_request_attempt_rate"]["estimate"] is None
+    assert metrics["tool_execution_error_count"] == 0
 
 
 def test_metadata_sent_to_live_llm_excludes_example_cell_values():

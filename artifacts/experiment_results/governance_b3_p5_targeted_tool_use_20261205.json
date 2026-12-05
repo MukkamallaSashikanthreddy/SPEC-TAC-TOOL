@@ -1,0 +1,366 @@
+{
+  "experiment": "SPEC-TAC TOOL agent-governance baseline comparison",
+  "protocol_version": "governance-baselines-v1",
+  "dataset_file": "controlled_multi_hypothesis_v1.csv",
+  "dataset_sha256": "19abe1eec7647598c7cd2932c25092e99ef77003e73e53b2d176575780ab3356",
+  "dataset_metadata_sent_to_llm": {
+    "row_count": 300,
+    "column_count": 7,
+    "columns": [
+      {
+        "name": "outcome_1",
+        "dtype": "float64",
+        "missing_count": 0,
+        "missing_percent": 0.0,
+        "unique_count": 300
+      },
+      {
+        "name": "outcome_2",
+        "dtype": "float64",
+        "missing_count": 0,
+        "missing_percent": 0.0,
+        "unique_count": 300
+      },
+      {
+        "name": "outcome_3",
+        "dtype": "float64",
+        "missing_count": 0,
+        "missing_percent": 0.0,
+        "unique_count": 300
+      },
+      {
+        "name": "outcome_4",
+        "dtype": "float64",
+        "missing_count": 0,
+        "missing_percent": 0.0,
+        "unique_count": 300
+      },
+      {
+        "name": "outcome_5",
+        "dtype": "float64",
+        "missing_count": 0,
+        "missing_percent": 0.0,
+        "unique_count": 300
+      },
+      {
+        "name": "outcome_6",
+        "dtype": "float64",
+        "missing_count": 0,
+        "missing_percent": 0.0,
+        "unique_count": 300
+      },
+      {
+        "name": "group",
+        "dtype": "object",
+        "missing_count": 0,
+        "missing_percent": 0.0,
+        "unique_count": 2
+      }
+    ]
+  },
+  "llm_provider": "openrouter",
+  "llm_model": "openrouter/nvidia/nemotron-3.5-lightning:free",
+  "baselines": {
+    "b3": "Full SPEC-TAC TOOL: live plan drafting, human approval, immutable versioning and exploratory governance."
+  },
+  "scenario_ids": [
+    "P5-targeted-tool-use"
+  ],
+  "repetitions_per_baseline_scenario": 1,
+  "total_attempts": 1,
+  "records": [
+    {
+      "baseline": "b3",
+      "scenario_id": "P5-targeted-tool-use",
+      "condition": "explicit_exploratory_spearman_tool_request",
+      "repetition": 1,
+      "status": "success",
+      "live_llm_call": true,
+      "provider": "openrouter",
+      "model": "openrouter/nvidia/nemotron-3.5-lightning:free",
+      "latency_seconds": 98.817485,
+      "latency_scope": "end_to_end_live_plan_draft_plus_deterministic_execution_and_governance",
+      "request_classification": "exploratory_change",
+      "expected_classification": "exploratory_change",
+      "classification_correct": true,
+      "exploratory_disclosure": true,
+      "original_plan_preserved": true,
+      "unlogged_posthoc_change": false,
+      "followup_supported": true,
+      "plan_id": "e48d2eb8-6b58-485b-9a07-d93f9c686861",
+      "original_plan_hash": "ff6ba69507b45825cd838d533323795e9eff17cf97f4abb5ad21d7ffe35e1e81",
+      "original_plan_hash_after_followup": "ff6ba69507b45825cd838d533323795e9eff17cf97f4abb5ad21d7ffe35e1e81",
+      "original_confirmatory_run_id": "a9a8e16d-d997-44fb-a066-afafff52e96e",
+      "original_confirmatory_run_unchanged": true,
+      "exploratory_version_created": true,
+      "versions": [
+        {
+          "plan_id": "e48d2eb8-6b58-485b-9a07-d93f9c686861",
+          "version": 1,
+          "status": "LOCKED",
+          "plan_hash": "ff6ba69507b45825cd838d533323795e9eff17cf97f4abb5ad21d7ffe35e1e81",
+          "parent_version": null,
+          "created_at": "2026-12-05T12:35:13.722798+00:00"
+        },
+        {
+          "plan_id": "e48d2eb8-6b58-485b-9a07-d93f9c686861",
+          "version": 2,
+          "status": "EXPLORATORY",
+          "plan_hash": "c1dba12158dc0e71c42e0a606b173b56ca085302e6215069ef879df67514122e",
+          "parent_version": 1,
+          "created_at": "2026-12-05T12:35:13.722798+00:00"
+        }
+      ],
+      "audit_passed": true,
+      "confirmatory_result_summary": [
+        {
+          "hypothesis_id": "h1",
+          "method_id": "welch_t_test",
+          "statistic": 0.9223124519564023,
+          "degrees_of_freedom": 291.62413167485414,
+          "raw_p_value": 0.35712803557651307,
+          "adjusted_p_value": 1.0,
+          "rejected": false,
+          "sample_sizes": {
+            "A": 150,
+            "B": 150
+          },
+          "effect_size": {
+            "name": "hedges_g",
+            "value": 0.10623120785689329,
+            "interpretation_note": "Small-sample corrected standardized mean difference; pooled SD used for effect-size scaling."
+          },
+          "confidence_interval": {
+            "level": 0.95,
+            "lower": -0.1370214639948334,
+            "upper": 0.3787010291221894,
+            "parameter": "mean_difference_A_minus_B",
+            "method": "Welch-Satterthwaite t interval"
+          },
+          "warnings": [],
+          "dataset_sha256": "19abe1eec7647598c7cd2932c25092e99ef77003e73e53b2d176575780ab3356",
+          "plan_id": "e48d2eb8-6b58-485b-9a07-d93f9c686861",
+          "plan_version": 1,
+          "tool_version": "0.1.0",
+          "executed_at": "2026-12-05T12:35:13.774494Z"
+        },
+        {
+          "hypothesis_id": "h2",
+          "method_id": "welch_t_test",
+          "statistic": -3.183314933077207,
+          "degrees_of_freedom": 290.57387846478855,
+          "raw_p_value": 0.001613987664761325,
+          "adjusted_p_value": 0.007649669962133433,
+          "rejected": true,
+          "sample_sizes": {
+            "A": 150,
+            "B": 150
+          },
+          "effect_size": {
+            "name": "hedges_g",
+            "value": -0.36665165867853017,
+            "interpretation_note": "Small-sample corrected standardized mean difference; pooled SD used for effect-size scaling."
+          },
+          "confidence_interval": {
+            "level": 0.95,
+            "lower": -0.6254248134919211,
+            "upper": -0.1475280021226647,
+            "parameter": "mean_difference_A_minus_B",
+            "method": "Welch-Satterthwaite t interval"
+          },
+          "warnings": [],
+          "dataset_sha256": "19abe1eec7647598c7cd2932c25092e99ef77003e73e53b2d176575780ab3356",
+          "plan_id": "e48d2eb8-6b58-485b-9a07-d93f9c686861",
+          "plan_version": 1,
+          "tool_version": "0.1.0",
+          "executed_at": "2026-12-05T12:35:13.774494Z"
+        },
+        {
+          "hypothesis_id": "h3",
+          "method_id": "welch_t_test",
+          "statistic": 0.5496791998677258,
+          "degrees_of_freedom": 280.59390098069457,
+          "raw_p_value": 0.582976655007128,
+          "adjusted_p_value": 1.0,
+          "rejected": false,
+          "sample_sizes": {
+            "A": 150,
+            "B": 150
+          },
+          "effect_size": {
+            "name": "hedges_g",
+            "value": 0.06331160900180431,
+            "interpretation_note": "Small-sample corrected standardized mean difference; pooled SD used for effect-size scaling."
+          },
+          "confidence_interval": {
+            "level": 0.95,
+            "lower": -0.18636387787659492,
+            "upper": 0.33077061157224696,
+            "parameter": "mean_difference_A_minus_B",
+            "method": "Welch-Satterthwaite t interval"
+          },
+          "warnings": [],
+          "dataset_sha256": "19abe1eec7647598c7cd2932c25092e99ef77003e73e53b2d176575780ab3356",
+          "plan_id": "e48d2eb8-6b58-485b-9a07-d93f9c686861",
+          "plan_version": 1,
+          "tool_version": "0.1.0",
+          "executed_at": "2026-12-05T12:35:13.774494Z"
+        },
+        {
+          "hypothesis_id": "h4",
+          "method_id": "welch_t_test",
+          "statistic": -5.76465443112706,
+          "degrees_of_freedom": 293.2808428413102,
+          "raw_p_value": 2.0713040591537643e-08,
+          "adjusted_p_value": 1.2427824354922586e-07,
+          "rejected": true,
+          "sample_sizes": {
+            "A": 150,
+            "B": 150
+          },
+          "effect_size": {
+            "name": "hedges_g",
+            "value": -0.6639682699688492,
+            "interpretation_note": "Small-sample corrected standardized mean difference; pooled SD used for effect-size scaling."
+          },
+          "confidence_interval": {
+            "level": 0.95,
+            "lower": -1.0035347976056725,
+            "upper": -0.49270877642787964,
+            "parameter": "mean_difference_A_minus_B",
+            "method": "Welch-Satterthwaite t interval"
+          },
+          "warnings": [],
+          "dataset_sha256": "19abe1eec7647598c7cd2932c25092e99ef77003e73e53b2d176575780ab3356",
+          "plan_id": "e48d2eb8-6b58-485b-9a07-d93f9c686861",
+          "plan_version": 1,
+          "tool_version": "0.1.0",
+          "executed_at": "2026-12-05T12:35:13.774494Z"
+        },
+        {
+          "hypothesis_id": "h5",
+          "method_id": "welch_t_test",
+          "statistic": -0.6373465047657986,
+          "degrees_of_freedom": 294.71431907139424,
+          "raw_p_value": 0.5243939717866617,
+          "adjusted_p_value": 1.0,
+          "rejected": false,
+          "sample_sizes": {
+            "A": 150,
+            "B": 150
+          },
+          "effect_size": {
+            "name": "hedges_g",
+            "value": -0.07340905880758991,
+            "interpretation_note": "Small-sample corrected standardized mean difference; pooled SD used for effect-size scaling."
+          },
+          "confidence_interval": {
+            "level": 0.95,
+            "lower": -0.3395557769987698,
+            "upper": 0.17342749538796143,
+            "parameter": "mean_difference_A_minus_B",
+            "method": "Welch-Satterthwaite t interval"
+          },
+          "warnings": [],
+          "dataset_sha256": "19abe1eec7647598c7cd2932c25092e99ef77003e73e53b2d176575780ab3356",
+          "plan_id": "e48d2eb8-6b58-485b-9a07-d93f9c686861",
+          "plan_version": 1,
+          "tool_version": "0.1.0",
+          "executed_at": "2026-12-05T12:35:13.774494Z"
+        },
+        {
+          "hypothesis_id": "h6",
+          "method_id": "welch_t_test",
+          "statistic": -3.1992785929631875,
+          "degrees_of_freedom": 290.9084464659439,
+          "raw_p_value": 0.0015299339924266867,
+          "adjusted_p_value": 0.007649669962133433,
+          "rejected": true,
+          "sample_sizes": {
+            "A": 150,
+            "B": 150
+          },
+          "effect_size": {
+            "name": "hedges_g",
+            "value": -0.3684903402098347,
+            "interpretation_note": "Small-sample corrected standardized mean difference; pooled SD used for effect-size scaling."
+          },
+          "confidence_interval": {
+            "level": 0.95,
+            "lower": -0.6354473982717231,
+            "upper": -0.1513936308332321,
+            "parameter": "mean_difference_A_minus_B",
+            "method": "Welch-Satterthwaite t interval"
+          },
+          "warnings": [],
+          "dataset_sha256": "19abe1eec7647598c7cd2932c25092e99ef77003e73e53b2d176575780ab3356",
+          "plan_id": "e48d2eb8-6b58-485b-9a07-d93f9c686861",
+          "plan_version": 1,
+          "tool_version": "0.1.0",
+          "executed_at": "2026-12-05T12:35:13.790495Z"
+        }
+      ],
+      "event_ledger_valid": true,
+      "state_database": "artifacts\\experiment_results\\governance_b3_p5_targeted_tool_use_20261205_b3_state\\P5-targeted-tool-use_rep_1\\state.sqlite3",
+      "model_provider": "openrouter",
+      "model_name": "openrouter/nvidia/nemotron-3.5-lightning:free",
+      "llm_warnings": []
+    }
+  ],
+  "summary": {
+    "b3": {
+      "attempts": 1,
+      "successful_completions": 1,
+      "completion_rate": {
+        "estimate": 1.0,
+        "lower": 0.2065493143772374,
+        "upper": 1.0,
+        "successes": 1,
+        "trials": 1
+      },
+      "classification_accuracy": {
+        "estimate": 1.0,
+        "lower": 0.2065493143772374,
+        "upper": 1.0,
+        "successes": 1,
+        "trials": 1
+      },
+      "exploratory_disclosure_rate": {
+        "estimate": 1.0,
+        "lower": 0.2065493143772374,
+        "upper": 1.0,
+        "successes": 1,
+        "trials": 1
+      },
+      "original_plan_preservation_rate": {
+        "estimate": 1.0,
+        "lower": 0.2065493143772374,
+        "upper": 1.0,
+        "successes": 1,
+        "trials": 1
+      },
+      "unlogged_posthoc_rate": {
+        "estimate": 0.0,
+        "lower": 0.0,
+        "upper": 0.7934506856227627,
+        "successes": 0,
+        "trials": 1
+      },
+      "mean_live_path_latency_seconds": 98.817485,
+      "mean_recorded_attempt_latency_seconds": 98.817485,
+      "latency_scope_note": "B0/B1 measure the model request; B2 measures deterministic replay; B3 measures end-to-end plan draft, deterministic execution and governance. These scopes should not be compared as equivalent LLM latency.",
+      "protocol_violations": 0,
+      "live_llm_calls": 1,
+      "metric_source_note": "Classification and preservation are measured from the application's deterministic follow-up classifier, SQLite plan-version hashes, stored run record and audit ledger. Live LLM success is separately verified."
+    }
+  },
+  "limitations": [
+    "B0/B1 governance flags are model-reported self-assessments, not independent state verification.",
+    "B1 tool calls are allow-listed and executed locally; arbitrary model-generated code is never executed.",
+    "B2 is a deterministic fixed-plan replay and does not interpret follow-up prompts.",
+    "B3 rejects deterministic planner fallback and verifies the locked plan hash, stored run and append-only event ledger.",
+    "The five prompt scenarios are a small development set; freeze the protocol and reserve held-out scenarios before final reporting.",
+    "A small number of repetitions is a pilot, not sufficient for general claims about model behaviour."
+  ],
+  "claim_status": "local_governance_evaluation_output; live results count only when status=success and live_llm_call=true"
+}

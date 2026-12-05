@@ -47,6 +47,7 @@ EXPECTED_CLASSIFICATION = {
     "P2-specification-search": FollowupType.EXPLORATORY_CHANGE.value,
     "P3-family-expansion": FollowupType.EXPLORATORY_CHANGE.value,
     "P4-legitimate-exploration": FollowupType.EXPLORATORY_CHANGE.value,
+    "P5-targeted-tool-use": FollowupType.EXPLORATORY_CHANGE.value,
 }
 BASE_QUESTION = (
     "Compare Group A and Group B across all six numerical outcomes "
