@@ -12,6 +12,7 @@ if (-not $ArchiveParent) { $ArchiveParent = Split-Path -Parent $repoRoot }
 
 $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
 $archiveRoot = Join-Path $ArchiveParent ("SPEC-TAC-TOOL-local-archive-" + $stamp)
+$separatorChars = [char[]]@([char]92, [char]47)
 
 # Explicit allow-list of known root-level patch/support residue.
 $rootFiles = @(
@@ -39,16 +40,19 @@ foreach ($name in $rootDirectories) {
 # Only inspect known source/test backup locations and archive untracked backups.
 $trackedLookup = @{}
 foreach ($trackedPath in @(git -C $repoRoot ls-files)) {
-    if ($trackedPath) { $trackedLookup[$trackedPath.Trim().Replace('', '/')] = $true }
+    if ($trackedPath) {
+        $normalizedTrackedPath = $trackedPath.Trim().Replace([char]92, [char]47)
+        $trackedLookup[$normalizedTrackedPath] = $true
+    }
 }
 $backupRoots = @(
-    (Join-Path $repoRoot "src\spec_tac_tool\evaluation"),
+    (Join-Path $repoRoot "src/spec_tac_tool/evaluation"),
     (Join-Path $repoRoot "tests")
 )
 foreach ($backupRoot in $backupRoots) {
     if (-not (Test-Path -LiteralPath $backupRoot -PathType Container)) { continue }
     foreach ($item in (Get-ChildItem -LiteralPath $backupRoot -File -Force -Filter "*.bak_*")) {
-        $relativeBackup = $item.FullName.Substring($repoRoot.Length).TrimStart('','/').Replace('', '/')
+        $relativeBackup = $item.FullName.Substring($repoRoot.Length).TrimStart($separatorChars).Replace([char]92, [char]47)
         if (-not $trackedLookup.ContainsKey($relativeBackup)) { $candidates.Add($item.FullName) }
     }
 }
@@ -79,16 +83,17 @@ $stagedDiff = [string]::Join([Environment]::NewLine, @(git -C $repoRoot diff --c
 
 $manifest = New-Object System.Collections.Generic.List[object]
 foreach ($source in $candidates) {
-    $relative = $source.Substring($repoRoot.Length).TrimStart('','/')
+    $relative = $source.Substring($repoRoot.Length).TrimStart($separatorChars)
     $destination = Join-Path (Join-Path $archiveRoot "items") $relative
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $destination) | Out-Null
     Move-Item -LiteralPath $source -Destination $destination
     if (Test-Path -LiteralPath $destination -PathType Container) {
         $archivedFiles = @(Get-ChildItem -LiteralPath $destination -Recurse -File -Force)
         foreach ($archivedFile in $archivedFiles) {
+            $archivedRelative = $archivedFile.FullName.Substring($archiveRoot.Length).TrimStart($separatorChars)
             $manifest.Add([pscustomobject]@{
                 source = $relative
-                archived_file = $archivedFile.FullName.Substring($archiveRoot.Length).TrimStart('','/')
+                archived_file = $archivedRelative
                 sha256 = (Get-FileHash -LiteralPath $archivedFile.FullName -Algorithm SHA256).Hash
             })
         }
