@@ -55,6 +55,29 @@ def test_mann_whitney_and_correlation():
     assert correlation_result.confidence_interval is not None
 
 
+def test_spearman_respects_directional_alternative_hypothesis():
+    frame = pd.DataFrame({
+        "x": [1, 2, 3, 4, 5, 6, 7, 8],
+        "y": [1, 3, 2, 5, 4, 7, 6, 8],
+    })
+    plan = make_plan()
+
+    for alternative in ("greater", "less"):
+        hypothesis = plan.hypotheses[0].model_copy(update={
+            "method_id": "spearman_correlation",
+            "outcome_column": "x",
+            "predictor_column": "y",
+            "group_column": None,
+            "group_a": None,
+            "group_b": None,
+            "alternative": alternative,
+        })
+        actual = execute_registered_test(frame, hypothesis, plan)
+        expected = stats.spearmanr(frame["x"], frame["y"], alternative=alternative)
+
+        assert abs(actual.raw_p_value - expected.pvalue) < 1e-12
+        assert abs(actual.statistic - expected.statistic) < 1e-12
+
 def test_chi_square_and_fisher_exact():
     frame = pd.DataFrame({"exposure": ["A"] * 10 + ["B"] * 10,
                           "outcome": ["yes"] * 8 + ["no"] * 2 + ["yes"] * 3 + ["no"] * 7})

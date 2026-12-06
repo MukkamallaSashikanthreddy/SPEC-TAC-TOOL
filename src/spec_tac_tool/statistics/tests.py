@@ -126,7 +126,7 @@ def run_correlation(frame: pd.DataFrame, h: HypothesisSpec, plan, *, spearman: b
         raise StatisticalExecutionError("Correlation requires at least three complete paired observations.")
     if data.nunique().min() < 2:
         raise StatisticalExecutionError("Correlation is undefined for a constant variable.")
-    test = stats.spearmanr(data[h.outcome_column], data[h.predictor_column]) if spearman else stats.pearsonr(data[h.outcome_column], data[h.predictor_column], alternative=h.alternative)
+    test = stats.spearmanr(data[h.outcome_column], data[h.predictor_column], alternative=h.alternative) if spearman else stats.pearsonr(data[h.outcome_column], data[h.predictor_column], alternative=h.alternative)
     coefficient = float(test.statistic)
     ci = None
     if not spearman and len(data) > 3 and abs(coefficient) < 1:
