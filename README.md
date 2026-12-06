@@ -29,10 +29,8 @@ If a provider key is invalid, the application can still draft and run the plan l
 
 ```text
 SPEC-TAC-TOOL/
-├── app.py                         # Streamlit UI
-├── requirements.txt
-├── pyproject.toml
-├── .env.example
+├── .github/workflows/             # Automated Python compilation and tests
+├── app.py                         # Streamlit UI entry point
 ├── src/spec_tac_tool/
 │   ├── api.py                     # FastAPI endpoints
 │   ├── graph/                     # LangGraph orchestrator and state
@@ -44,11 +42,24 @@ SPEC-TAC-TOOL/
 │   ├── auditing/                  # Plan/provenance/result audit
 │   ├── reporting/                 # Markdown report builder
 │   ├── services/                  # Workflow and execution services
-│   └── evaluation/                # Synthetic generator and P-Bench runner
-├── data/synthetic/              # Fixed multi-hypothesis fixture + separate truth file
-├── tests/
-└── docs/
+│   └── evaluation/                # Synthetic, governance and P-Bench runners
+├── tests/                         # Unit, integration and regression tests
+├── data/                          # Synthetic fixture; uploads/external data stay local
+├── artifacts/                     # Local plans, runs, reports and experiment outputs
+├── scripts/
+│   ├── maintenance/               # Safe local repository housekeeping
+│   └── research_audit/            # Read-only evidence review helpers
+├── docs/
+│   ├── reference/                 # Supplied project handoff materials
+│   └── research/evidence/         # Dated aggregate-only research reports
+├── .env.example                   # Safe provider configuration template
+├── .gitignore / .gitattributes    # Local-file exclusions and line-ending policy
+├── CONTRIBUTING.md / SECURITY.md # Contribution and data-handling guidance
+├── pyproject.toml
+└── requirements.txt
 ```
+
+For the documentation entry point, see [docs/INDEX.md](docs/INDEX.md). Development setup and safe artifact handling are described in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md), and contributor expectations are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Requirements
 
@@ -242,3 +253,8 @@ python -m spec_tac_tool.evaluation.governance_runner --baselines b0 b1 b2 b3 --s
 ```
 
 Only after inspecting that artifact should you run all five scenarios. API failures and deterministic planner fallbacks are saved as failed attempts, not counted as live-LLM successes. B3 requires the real LangGraph runtime. B0/B1 behaviour flags are model-reported and must not be described as independently verified state changes.
+
+
+## Licensing and attribution
+
+The repository metadata currently identifies this as a proprietary student research project and does not grant an open-source licence. See [docs/LICENSING.md](docs/LICENSING.md) before redistributing source code, reports or benchmark-derived material.

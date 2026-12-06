@@ -31,3 +31,15 @@ artifacts/experiment_results/*
 # Isolated SQLite state retained for B3 governance-evaluation cases
 artifacts/experiment_results/*_b3_state/
 *.egg-info/
+
+# IDE / operating-system metadata
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Local logs and recovery copies (archive before removing; see docs/DEVELOPMENT.md)
+*.log
+*.bak
+*.bak_*
