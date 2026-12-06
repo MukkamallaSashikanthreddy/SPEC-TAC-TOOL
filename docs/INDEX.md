@@ -9,6 +9,7 @@ Entry point for project, development, research and evaluation documentation.
 - [Development guide](DEVELOPMENT.md)
 - [Contribution rules](../CONTRIBUTING.md)
 - [Security and data handling](../SECURITY.md)
+- [Licensing and attribution status](LICENSING.md)
 
 ## Architecture and implementation
 
