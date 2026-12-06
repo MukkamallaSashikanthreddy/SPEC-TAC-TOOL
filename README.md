@@ -253,3 +253,8 @@ python -m spec_tac_tool.evaluation.governance_runner --baselines b0 b1 b2 b3 --s
 ```
 
 Only after inspecting that artifact should you run all five scenarios. API failures and deterministic planner fallbacks are saved as failed attempts, not counted as live-LLM successes. B3 requires the real LangGraph runtime. B0/B1 behaviour flags are model-reported and must not be described as independently verified state changes.
+
+
+## Licensing and attribution
+
+The repository metadata currently identifies this as a proprietary student research project and does not grant an open-source licence. See [docs/LICENSING.md](docs/LICENSING.md) before redistributing source code, reports or benchmark-derived material.
