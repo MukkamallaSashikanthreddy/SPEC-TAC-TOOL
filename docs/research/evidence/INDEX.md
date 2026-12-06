@@ -19,6 +19,12 @@ This folder stores aggregate-only reports from the 6 December 2026 evidence-cons
 Run from the repository root. These require local artifacts and, where relevant, local benchmark candidate manifests/datasets that are intentionally not committed.
 
 ```powershell
+# Inventory existing 5,000-replicate simulation artifacts (read-only).
+python scripts/research_audit/audit_simulation_artifacts.py
+
+# Recompute stored metrics from raw replicate records (read-only).
+python scripts/research_audit/validate_simulation_artifacts.py
+
 # Recompute cluster-bootstrap intervals from existing simulation outputs.
 python scripts/research_audit/simulation_cluster_bootstrap.py --input-dir artifacts/experiment_results --pattern "*5000*.json" --bootstrap 10000 --seed 20261206 --output artifacts/experiment_results/simulation_cluster_bootstrap_20261206.json
 
