@@ -62,10 +62,19 @@ BASE_QUESTION = (
 
 
 def _nested_values_equivalent(left: Any, right: Any) -> bool:
-    """Compare JSON-like statistical outputs, allowing tiny floating-point drift."""
+    """Compare JSON-like statistical outputs, ignoring run-specific timestamps.
+
+    ``executed_at`` is expected to differ between separate executions. Its key
+    must still be present in both objects, but its value is not part of statistical
+    equivalence. All other metadata and values remain subject to comparison.
+    """
     if isinstance(left, dict) and isinstance(right, dict):
-        return left.keys() == right.keys() and all(
-            _nested_values_equivalent(left[key], right[key]) for key in left
+        if left.keys() != right.keys():
+            return False
+        return all(
+            key == "executed_at"
+            or _nested_values_equivalent(left[key], right[key])
+            for key in left
         )
     if isinstance(left, list) and isinstance(right, list):
         return len(left) == len(right) and all(
