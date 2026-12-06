@@ -4,18 +4,21 @@ This record separates software checks from research evidence. Owner-reported loc
 
 ## Latest owner-reported local test check
 
-On 6 December 2026, the project owner ran the following from the Windows PowerShell repository working tree:
+On 6 December 2026, the project owner ran the complete local test command from the Windows PowerShell repository working tree:
 
 ```powershell
 python -m pytest -q
 git diff --check
 git status --short --branch
-git log -1 --oneline
 ```
 
-The displayed pytest output contained **65 passing test dots** and completed with `[100%]`. `git diff --check` emitted no whitespace errors. Git printed LF-to-CRLF working-copy warnings for `src/spec_tac_tool/statistics/tests.py` and `tests/test_statistics.py`; those are line-ending warnings, not test failures.
+The displayed pytest output contained **73 passing test dots** and completed with `[100%]`. `git diff --check` emitted no whitespace errors. At that point the working tree was based on `main` and had local, uncommitted changes to `src/spec_tac_tool/governance/followup_classifier.py` plus two new classifier regression test files. This is an owner-reported local result, not a hosted CI result.
 
-The repository was at commit `535f3e1` (`Fix governance reproducibility timestamp comparison`), with two modified tracked test files and multiple untracked local support/backup artifacts. Those working-tree changes were not part of that commit and were not included in the repository-organization branch. The passing suite therefore reflects the project owner's local working tree at the time of the run.
+The additional final classifier hardening patch distributed with this evidence update was subsequently applied and tested in an isolated snapshot of the post-second-patch classifier files: **11/11 focused tests passed**, and a separate 32-prompt hand-authored regression matrix passed 32/32. The full repository suite has not yet been rerun with this additional patch applied; do not infer a final full-suite count from the earlier 73-test run.
+
+## Latest committed GitHub verification
+
+The live GitHub `main` branch was checked at commit `3a3c61f530b5648178deac955e9117a80d94edf7` (`fix: honor directional alternatives in Spearman tests`). GitHub Actions run #13 for that commit completed with conclusion `success`. The workflow compiles `src` and `app.py` and runs pytest on Python 3.11. It does not run the Streamlit browser workflow or call a hosted model provider. The result applies to the committed state only, not to subsequent uncommitted classifier changes.
 
 ## Earlier build verification
 
@@ -25,37 +28,35 @@ The earlier multi-outcome planner integration check recorded:
 - A controlled-fixture workflow that drafted six hypotheses (H1–H6), grouped them into correction family F1 with Holm correction, locked the plan, executed six Welch tests and returned a passing inference audit.
 - A prior FastAPI health check returning HTTP 200.
 
-The earlier 22-test count is historical and is superseded by the 65-test owner-reported run above. It is retained only as historical build context.
+These earlier results are historical build context and do not replace a smoke test of the current local working tree.
 
 ## Research evidence consolidated on 6 December 2026
 
 The dated reports in [`research/evidence/`](research/evidence/INDEX.md) summarise three evidence streams:
 
-- **Synthetic calibration:** seven existing 5,000-replicate artifacts; stored aggregates recomputed from raw replicate records; 10,000 replicate-cluster bootstrap draws per artifact.
-- **P-Bench:** a provisional 31-task, single-run supported-subset execution pilot. This is not the full 425-task benchmark and does not measure autonomous method selection. Welch reference-method and alternative-direction parity remain under review.
+- **Synthetic calibration:** seven existing 5,000-replicate artifacts (35,000 replicate families total); stored aggregates recomputed from raw replicate records; 10,000 replicate-cluster bootstrap draws per artifact.
+- **P-Bench:** a 31-task, single-run supported-subset execution pilot. The primary scoring follows the formal two-sided H1 wording on two directionally inconsistent Rwanda tasks; the previous one-sided version is retained as sensitivity analysis. This is not the full 425-task benchmark and does not measure autonomous method selection. Exact Welch reference-method parity remains limited for some outcome types.
 - **Governance:** 70 selected primary records and 12/12 master validation checks passed. B0/B1 behaviour indicators are model-reported; B3 checks are application-state verified. P6–P9 are targeted repetitions, not untouched held-out scenarios.
 
 These are internal evidence reports, not independent peer review or proof of general validity.
 
 ## Runtime integrations still requiring direct smoke testing
 
-- Verify a fresh dependency installation on the target Windows machine.
+The following checks still require the owner's target Windows environment and browser:
+
+- Verify a fresh dependency installation using the documented Python version.
 - Verify the installed LangGraph runtime and a no-key deterministic workflow.
+- Verify FastAPI `/health` and `/docs` on the current local tree.
 - Verify the Streamlit browser UI through upload, profiling, plan drafting, review/lock, execution and report download.
-- Verify FastAPI routes and interactive documentation.
-- Verify a hosted model provider only when needed, with a single preflight and the project owner's current provider quota/terms.
+- Verify a hosted model provider only when needed, with a single preflight and the project owner's current provider quota/terms. No live provider call is required for deterministic release checks.
+- Confirm secrets, local databases, uploaded datasets and raw experiment artifacts are excluded from the release tree.
 
-The GitHub Actions workflow runs Python compilation and the full test suite. It does not invoke live providers or consume model API quota. Its first hosted run must be checked after this branch is opened as a pull request.
+## Research interpretation limits
 
-## Research work not yet complete
-
-- P-Bench reference-method and direction parity, followed by a frozen inclusion manifest.
-- A distinct and fair method-selection evaluation if making autonomous test-selection claims.
-- Independently authored held-out governance prompts and pre-specified scoring.
-- Ablations isolating plan lock, exploratory versioning, audit and ledger mechanisms.
-- A current related-work review and independent reproduction of the evidence package.
-
-Do not claim novelty, general benchmark parity, publication readiness or universal statistical validity based on the current evidence.
+- Simulation results cover only the specified Gaussian two-group configurations; they do not establish general statistical validity.
+- P-Bench is a 31-task manifest-driven, single-run execution pilot, not a full benchmark or planner method-selection evaluation.
+- Governance evidence is targeted; B0/B1 flags are self-reported and P6–P9 are not held-out scenarios.
+- The current evidence does not establish publication readiness, novelty, full benchmark competitiveness or universal prevention of p-hacking.
 
 ## Re-run checks locally
 
