@@ -1,14 +1,15 @@
 # Research evidence index
 
 **Evidence package version:** 1
-**Evidence date:** 6 December 2026
+**Evidence date:** 7 December 2026
 **Status:** Internal research evidence; not independently peer reviewed.
 
-This folder stores aggregate-only reports from the 6 December 2026 evidence-consolidation work. Raw experiment JSON, local SQLite state, P-Bench task data, answer keys and evaluator-only task-level files remain in local ignored artifact directories and are not included here.
+This folder stores aggregate-only reports from the 6-7 December 2026 evidence-consolidation work. Raw experiment JSON, local SQLite state, P-Bench task data, answer keys and evaluator-only task-level files remain in local ignored artifact directories and are not included here.
 
 ## Reports
 
 | Report | Coverage | Main qualification |
+| [Real-world Wine Quality confirmatory and governance evaluation](wine_quality_real_world_governance_2026-12-07.md) | Six-outcome UCI Wine Quality confirmatory analysis; 36 live B0/B1 completions; 18 offline B3 state cases | Observational single-dataset study; one live model configuration and six prompt scenarios with three repetitions |
 |---|---|---|
 | [Synthetic simulation evidence](simulation_evidence_2026-12-06.md) | Seven 5,000-replicate Welch-plus-Holm configurations and replicate-cluster bootstrap intervals | Conditional on the tested synthetic data-generating configurations |
 | [P-Bench scope review](pbench_scope_review_2026-12-06.md) | Provisional 31-task supported-subset; formal-H1 primary score and one-sided direction sensitivity | Single-run execution pilot; not the full 425-task benchmark or autonomous method selection |

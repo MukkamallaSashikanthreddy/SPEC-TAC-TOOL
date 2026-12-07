@@ -23,6 +23,8 @@ Entry point for project, development, research and evaluation documentation.
 - [P-Bench manifest template](pbench_manifest.example.json)
 - [Research evidence index](research/evidence/INDEX.md)
 
+- [Real-world Wine Quality confirmatory and governance evaluation (7 December 2026)](research/evidence/wine_quality_real_world_governance_2026-12-07.md)
+
 ## Repository hygiene
 
 - [Local artifact policy and cleanup](DEVELOPMENT.md#local-data-and-artifact-policy)

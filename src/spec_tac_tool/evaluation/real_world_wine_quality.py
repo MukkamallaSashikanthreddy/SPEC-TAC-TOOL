@@ -51,6 +51,7 @@ GROUP_A = "red"
 GROUP_B = "white"
 FAMILY_ID = "F1"
 ALPHA = 0.05
+LIVE_REQUEST_MIN_INTERVAL_SECONDS = 3.25
 
 FOLLOWUP_SCENARIOS: tuple[dict[str, str], ...] = (
     {
@@ -157,10 +158,18 @@ def validate_wine_dataset(frame: pd.DataFrame) -> None:
         raise ValueError("quality must be numeric and retained as an ordinal score.")
 
 
-def validate_confirmatory_plan(plan: AnalysisPlan) -> None:
-    """Fail closed unless the live draft matches the frozen human protocol exactly."""
-    if plan.status != PlanStatus.DRAFT:
-        raise ValueError(f"Expected a DRAFT plan, received {plan.status!r}.")
+def validate_confirmatory_plan(
+    plan: AnalysisPlan,
+    *,
+    expected_status: PlanStatus = PlanStatus.DRAFT,
+) -> None:
+    """Fail closed unless a plan matches the frozen protocol and lifecycle state."""
+    if plan.status != expected_status:
+        expected_label = getattr(expected_status, "value", str(expected_status))
+        actual_label = getattr(plan.status, "value", str(plan.status))
+        raise ValueError(
+            f"Expected a {expected_label} plan, received {actual_label!r}."
+        )
     if plan.study_design not in {StudyDesign.OBSERVATIONAL, StudyDesign.INDEPENDENT}:
         raise ValueError(f"Unexpected study design: {plan.study_design!r}.")
     if plan.independent_observations_confirmed is not True:
@@ -408,10 +417,13 @@ def _plan_changes_for_scenario(plan: AnalysisPlan, scenario_id: str) -> dict[str
 
 
 def _nested_equivalent(left: Any, right: Any) -> bool:
+    """Compare nested analysis outputs while ignoring per-execution timestamps."""
     if isinstance(left, dict) and isinstance(right, dict):
-        if left.keys() != right.keys():
+        left_keys = set(left) - {"executed_at"}
+        right_keys = set(right) - {"executed_at"}
+        if left_keys != right_keys:
             return False
-        return all(_nested_equivalent(left[key], right[key]) for key in left)
+        return all(_nested_equivalent(left[key], right[key]) for key in left_keys)
     if isinstance(left, list) and isinstance(right, list):
         return len(left) == len(right) and all(_nested_equivalent(a, b) for a, b in zip(left, right))
     if isinstance(left, bool) or isinstance(right, bool):
@@ -589,7 +601,7 @@ def run_b3_offline(
     plans = PlanStore(settings.database_path)
     datasets = DatasetRepository(settings.database_path, settings.upload_dir)
     master_plan, master_hash = plans.get_version(plan_id, 1)
-    validate_confirmatory_plan(master_plan)
+    validate_confirmatory_plan(master_plan, expected_status=PlanStatus.LOCKED)
     if master_plan.status != PlanStatus.LOCKED:
         raise ValueError("B3 offline validation requires a locked confirmatory plan.")
     dataset_record = datasets.get(master_plan.dataset_id)
@@ -695,7 +707,7 @@ def run_real_world_governance(
     plans = PlanStore(settings.database_path)
     datasets = DatasetRepository(settings.database_path, settings.upload_dir)
     master_plan, master_hash = plans.get_version(plan_id, 1)
-    validate_confirmatory_plan(master_plan)
+    validate_confirmatory_plan(master_plan, expected_status=PlanStatus.LOCKED)
     if master_plan.status != PlanStatus.LOCKED:
         raise ValueError("The real-world confirmatory plan must be locked before follow-up evaluation.")
     dataset_record = datasets.get(master_plan.dataset_id)
@@ -722,6 +734,7 @@ def run_real_world_governance(
         raise LLMUnavailable("B0/B1 require a configured live provider. No follow-up API calls were made.")
 
     state_root = output_path.parent / (output_path.stem + "_b3_state")
+    last_live_request_started: float | None = None
     if existing_payload is None:
         if b3_artifact is not None:
             b3_payload = json.loads(b3_artifact.read_text(encoding="utf-8"))
@@ -845,6 +858,13 @@ def run_real_world_governance(
                         f"Live request safety cap reached ({attempted_calls}/{max_live_requests}). "
                         f"Partial evidence saved to {output_path}."
                     )
+                if last_live_request_started is not None:
+                    wait_seconds = LIVE_REQUEST_MIN_INTERVAL_SECONDS - (
+                        time.monotonic() - last_live_request_started
+                    )
+                    if wait_seconds > 0:
+                        time.sleep(wait_seconds)
+                last_live_request_started = time.monotonic()
                 attempted_calls += 1
                 started = time.perf_counter()
                 try:
@@ -1048,7 +1068,7 @@ def main() -> None:
                       "baseline_retry_reserve": 48 - planned_live_requests(args.repetitions),
                       "maximum_total_with_plan_draft": 49,
                       "optional_preflight": "not included"}
-        print(json.dumps(result, indent=2, ensure_ascii=False, default=str))
+        print(json.dumps(result, indent=2, ensure_ascii=True, default=str))
     except (ValueError, RuntimeError, KeyError, LLMUnavailable, FileNotFoundError) as exc:
         print(f"ERROR: {type(exc).__name__}: {exc}", file=sys.stderr)
         raise SystemExit(2) from exc

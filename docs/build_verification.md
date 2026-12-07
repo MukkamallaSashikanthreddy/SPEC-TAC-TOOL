@@ -58,6 +58,20 @@ The following checks still require the owner's target Windows environment and br
 - Governance evidence is targeted; B0/B1 flags are self-reported and P6–P9 are not held-out scenarios.
 - The current evidence does not establish publication readiness, novelty, full benchmark competitiveness or universal prevention of p-hacking.
 
+## 7 December 2026 - Wine Quality study and latest owner-reported checks
+
+After the 6 December evidence snapshot, the owner completed a real-world Wine Quality confirmatory run and a separate governance evaluation. The aggregate-only protocol, results, limitations and artifact hashes are recorded in [the Wine Quality evidence report](research/evidence/wine_quality_real_world_governance_2026-12-07.md).
+
+Owner-reported local verification after the latest protocol/test changes:
+
+- `tests/test_real_world_wine_quality_protocol.py`: 14 focused tests passed.
+- The full `python -m pytest -q` suite completed successfully with `[100%]` output. The captured output contained 103 passing test dots (72 at 69%, followed by 31 to 100%); pytest exited with code 0.
+- `git diff --check` completed without whitespace errors.
+- The local code changes tested include explicit locked-plan validation for governance execution, a comparator that ignores only `executed_at` when checking exact rerun equivalence, request pacing between live calls, and regression tests for those behaviours.
+
+The Wine Quality evaluation recorded 36/36 successful live B0/B1 completions and 18/18 successful offline B3 state cases. Its completed artifacts and SHA-256 values are listed in the report and remain in ignored local artifact paths; they are not committed. No additional live provider calls are required to reproduce the recorded result summary. These test results are owner-reported local checks, not a new hosted CI run. A browser-level Streamlit workflow smoke test and a fresh FastAPI runtime smoke test are not claimed by this record.
+
+
 ## Re-run checks locally
 
 ```powershell

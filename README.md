@@ -255,6 +255,13 @@ python -m spec_tac_tool.evaluation.governance_runner --baselines b0 b1 b2 b3 --s
 Only after inspecting that artifact should you run all five scenarios. API failures and deterministic planner fallbacks are saved as failed attempts, not counted as live-LLM successes. B3 requires the real LangGraph runtime. B0/B1 behaviour flags are model-reported and must not be described as independently verified state changes.
 
 
+## Real-world Wine Quality evaluation (2026-12-07)
+
+The completed real-world case study is documented in [the aggregate-only Wine Quality governance report](docs/research/evidence/wine_quality_real_world_governance_2026-12-07.md). It uses the UCI Wine Quality dataset (6,497 red/white observations) and a frozen six-outcome confirmatory plan with two-sided Welch tests and Holm correction. All six hypotheses were rejected in this dataset; the findings are observational, not causal, and the source data does not provide producer/batch identifiers to verify independence.
+
+The separate governance evaluation recorded 36/36 successful live B0/B1 completions (18 per baseline, six prompts x three repetitions) and 18/18 successful offline B3 application-state cases. B0/B1 used one OpenRouter free-tier model configuration, and their preservation/disclosure indicators are partly model-reported. These small targeted results do not establish general model behaviour or universal reliability. Raw experiment JSON and SQLite state remain local and Git-ignored; their SHA-256 digests and aggregate metrics are recorded in the report. No further live API calls are required for this completed evaluation.
+
+
 ## Licensing and attribution
 
 The repository metadata currently identifies this as a proprietary student research project and does not grant an open-source licence. See [docs/LICENSING.md](docs/LICENSING.md) before redistributing source code, reports or benchmark-derived material.

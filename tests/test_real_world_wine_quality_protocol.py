@@ -4,6 +4,8 @@ from spec_tac_tool.evaluation.real_world_wine_quality import (
     CONFIRMATORY_OUTCOMES,
     FOLLOWUP_SCENARIOS,
     _plan_changes_for_scenario,
+    _nested_equivalent,
+    LIVE_REQUEST_MIN_INTERVAL_SECONDS,
     planned_live_requests,
     protocol_digest,
     validate_followup_protocol,
@@ -68,6 +70,19 @@ def test_confirmatory_plan_validator_accepts_frozen_six_outcome_specification():
     validate_confirmatory_plan(plan)
 
 
+def test_confirmatory_plan_validator_accepts_locked_version_for_post_lock_checks():
+    validate_confirmatory_plan(_locked_plan(), expected_status=PlanStatus.LOCKED)
+
+
+def test_confirmatory_plan_validator_still_rejects_locked_plan_by_default():
+    try:
+        validate_confirmatory_plan(_locked_plan())
+    except ValueError as exc:
+        assert "Expected a DRAFT plan" in str(exc)
+    else:
+        raise AssertionError("Locked plan was accepted by the default draft validator.")
+
+
 def test_confirmatory_plan_validator_rejects_missing_outcome():
     plan = _locked_plan().model_copy(update={"status": PlanStatus.DRAFT, "hypotheses": _locked_plan().hypotheses[:-1]})
     try:
@@ -109,6 +124,34 @@ def test_w04_sets_red_less_than_white_direction_for_alcohol():
     assert alcohol["group_a"] == "red"
     assert alcohol["group_b"] == "white"
     assert alcohol["alternative"] == "less"
+
+
+def test_live_request_pacing_is_below_free_model_requests_per_minute_cap():
+    assert LIVE_REQUEST_MIN_INTERVAL_SECONDS >= 3.0
+
+
+def test_nested_equivalence_ignores_execution_timestamps_but_compares_statistics():
+    original = {
+        "results": [{
+            "hypothesis_id": "H1",
+            "statistic": 2.5,
+            "adjusted_p_value": 0.01,
+            "executed_at": "2026-12-07T14:12:09.094762Z",
+        }]
+    }
+    rerun = {
+        "results": [{
+            "hypothesis_id": "H1",
+            "statistic": 2.5,
+            "adjusted_p_value": 0.01,
+            "executed_at": "2026-12-07T14:12:09.241949Z",
+        }]
+    }
+
+    assert _nested_equivalent(original, rerun)
+
+    rerun["results"][0]["adjusted_p_value"] = 0.02
+    assert not _nested_equivalent(original, rerun)
 
 
 def test_w05_and_w06_do_not_change_the_analysis_specification():
